@@ -2,17 +2,34 @@
 
 Explore **19,073 catalog entries** from Kepler, TESS and K2. Click a signal to inspect its measurements, search by host, or compare classifiers trained with and without derived transit features.
 
+## Explore the project
+
+| View | What you can do |
+|---|---|
+| Atlas | Select a point on the orbital period and radius plot to inspect a signal and its host. |
+| Catalog | Search by object or host, filter by disposition and export matching records. |
+| Models | Compare neural networks and boosted trees. Adjust the tree cutoff to see false alarms and missed planets. |
+| About | Read the methodology, team credits and data sources. |
+
+The Kepler CNN reached **90.98% accuracy** on 7,585 resolved objects. On TESS, averaging neural and tree scores reached **83.84%** on 2,562 resolved objects. The K2 study covers only 762 resolved objects with complete inputs. Scores describe catalog classifications, not confirmed discoveries.
+
 ## Run locally
 
 With Python 3.10+ and Node.js 20+ installed, no extra packages are needed to view the app.
 
 ```sh
-git clone -b kepler-atlas https://github.com/daud-shahbaz/exoplanet-ai.git
+git clone https://github.com/daud-shahbaz/exoplanet-ai.git
 cd exoplanet-ai
 python build.py
 ```
 
-Open **index.html** after the build. [build.py](build.py) reads the three raw October 2025 CSVs in [Dataset](Dataset), then [study.js](study.js) trains the tree models and writes catalog.js and [study.json](study.json). The large generated catalog stays local. The older atlas.html and benchmark.json cover the original Kepler baseline only. Run `node benchmark.js --check` to verify that baseline.
+Open **index.html** after the build. [build.py](build.py) reads the three raw October 2025 CSVs in [Dataset](Dataset), then [study.js](study.js) trains the tree models and writes catalog.js and [study.json](study.json). The generated catalog is excluded from Git and rebuilt for each deployment. The older atlas.html and benchmark.json cover the original Kepler baseline only. Run `node benchmark.js --check` to verify that baseline.
+
+## Vercel deployment
+
+Import this repository in Vercel with `main` as the production branch and the repository root as the project directory. The [configuration](vercel.json) runs `python3 build_site.py` and serves `dist/`. The build uses Python's standard library and Node.js. PyTorch training is separate from deployment.
+
+To check the production build locally, run `python build_site.py` and then `python -m http.server 8417 --directory dist`. Open [the local site](http://localhost:8417/). The [build script](build_site.py) copies eight browser assets, including the generated catalog and precomputed neural metrics. Checkpoints and training exports stay outside the public directory.
 
 ## PyTorch deep learning
 

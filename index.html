@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="font.css">
 <link rel="stylesheet" href="exoplanet.css?v=2">
 <header><div class="bar">
-<a class="brand" href="./index.html" aria-label="Exoplanet AI home">
+<a class="brand" href="./" aria-label="Exoplanet AI home">
 <svg width="46" height="46" viewBox="-26 -26 52 52" aria-hidden="true">
 <defs><linearGradient id="ink" x2=".7" y2="1"><stop stop-color="#48dec0"/><stop offset="1" stop-color="#0965c1"/></linearGradient></defs>
 <g transform="rotate(-34)">
@@ -24,7 +24,7 @@ Exoplanet AI</a>
 <g stroke="#c7dce7" fill="none"><ellipse cx="160" cy="36" rx="49" ry="13"/><ellipse cx="160" cy="36" rx="98" ry="23"/><ellipse cx="160" cy="36" rx="155" ry="34"/></g>
 <circle cx="160" cy="36" r="10" fill="url(#ink)"/>
 <circle class="inner" r="3.6" fill="#117dba"/><circle class="middle" r="5" fill="#49c8b6"/><circle class="outer" r="4" fill="#405c9f"/></g></svg>
-<div class="sources"><a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Archive</a><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas">GitHub</a></div>
+<div class="sources"><a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Archive</a><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/main">GitHub</a></div>
 </div></header>
 <main><div class="wrap" id="workspace"><article>
 <h1>Exoplanet atlas</h1><div class="tabs"></div>
@@ -51,7 +51,7 @@ Exoplanet AI</a>
 <p>We compare PyTorch dense, convolutional and recurrent networks against boosted trees on Kepler and TESS. The atlas displays tree scores. The baseline uses catalog measurements. The second model adds transit duty cycle, period-normalized duration, the planet-to-star radius ratio and a check of how closely that ratio agrees with transit depth.</p>
 <p>Each model trains on four groups of stars and scores the fifth, rotating through all five groups. Unresolved candidates receive scores but stay out of training and evaluation. A high score alone cannot confirm a planet.</p>
 <p>K2 has a separate PyTorch experiment using a subset with complete measurements. Its catalog reports radius for 43 of 242 false positives and 569 of 580 confirmed planets. We exclude planet radius to reduce the risk of learning follow-up patterns.</p>
-<a class="method" href="https://github.com/daud-shahbaz/exoplanet-ai/blob/kepler-atlas/neural-results.json">View neural network results</a>
+<a class="method" href="https://github.com/daud-shahbaz/exoplanet-ai/blob/main/neural-results.json">View neural network results</a>
 </article>
 <section>
 <div class="team"><h2>Original team</h2><p>NASA Space Apps Challenge 2025</p>
@@ -63,9 +63,9 @@ Exoplanet AI</a>
 <li><strong>Maheen Sajid</strong><span>Demo Lead</span></li></ul></div>
 <h2 id="sources">Data sources</h2>
 <p>Thanks to the <a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a> and the Kepler, K2 and TESS teams for making these observations available.</p>
-<p>The atlas uses the <a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas/Dataset">October 2025 catalog files</a>. Object classifications may have changed since then.</p>
+<p>The atlas uses the <a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/main/Dataset">October 2025 catalog files</a>. Object classifications may have changed since then.</p>
 </section></div></main>
 <footer><span><b>Exoplanet AI</b> · Originally developed for NASA Space Apps Challenge 2025</span>
-<div><a href="#about">About</a><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas">GitHub</a><a href="#sources">Data sources</a></div></footer><div id="tip" hidden></div>
+<div><a href="#about">About</a><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/main">GitHub</a><a href="#sources">Data sources</a></div></footer><div id="tip" hidden></div>
 <script src="benchmark.js"></script><script src="catalog.js"></script><script src="neural.js"></script><script src="orbit.js?v=3"></script>
 </html>

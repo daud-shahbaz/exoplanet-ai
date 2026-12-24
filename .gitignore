@@ -79,3 +79,4 @@ kepler-scores.csv
 /catalog.js
 /torch_runs/
 /exoplanet-checkpoints.zip
+/.vercel/

@@ -1,0 +1,17 @@
+torch_runs/
+*.zip
+*.pt
+*.pkl
+*.keras
+*.h5
+.vercel/
+__pycache__/
+dist/
+outputs/
+catboost_info/
+models/
+kepler-scores.csv
+app.py
+requirements.txt
+train_models.py
+test_system.py

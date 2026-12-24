@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "buildCommand": "python3 build_site.py",
+  "outputDirectory": "dist",
+  "installCommand": "",
+  "cleanUrls": true
+}
