@@ -76,3 +76,4 @@ dataset/*.csv
 Thumbs.db
 .DS_Store
 kepler-scores.csv
+/catalog.js

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit · Exoplanet atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#11202e;font:15px/1.5 'Segoe UI',Arial,sans-serif;--line:#e3e9ee;--blue:#1464b5}
+aside{position:fixed;inset:0 auto 0 0;width:205px;border-right:1px solid var(--line);padding:38px 12px;background:white}
+header,nav button,.flex,.tabs,footer{display:flex;align-items:center;gap:12px}
+header{font-size:26px;font-weight:650;letter-spacing:-1.4px;margin:0 8px 40px}
+button,input,select{font:inherit;color:inherit;background:white;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:9px 14px}
+button:hover,tbody tr:hover{background:#f1f7fb}
+nav button{width:100%;border:0;margin-bottom:5px;color:#455463;padding:12px 14px}
+.active{color:var(--blue);background:#eaf5ff;font-weight:600}
+footer{position:absolute;bottom:30px;left:25px}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+main{margin-left:205px;padding:clamp(28px,4vw,80px) 5vw}
+.wrap{max-width:1370px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,30%);gap:3vw}
+article,section{min-width:0}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,4vw,64px);letter-spacing:-.067em;line-height:1.14;margin:12px 0 24px;font-weight:650}
+h2{font-size:21px;letter-spacing:-.75px;font-weight:620}h3{font-size:17px;letter-spacing:-.4px}
+p,small,.muted{color:#586a7a}small{font-size:13px}
+.tabs{gap:8px;border-bottom:1px solid var(--line);padding-bottom:21px;flex-wrap:wrap}
+.tabs button{padding:8px 16px;border:1px solid transparent}.tabs .active{background:linear-gradient(110deg,#e6f1ff,#def8f3)}
+.flex{justify-content:space-between;flex-wrap:wrap}
+.block{margin-top:28px}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:15px;font-size:13px;color:#435463}
+i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+canvas{display:block;width:100%;height:clamp(270px,24vw,370px);cursor:crosshair}
+.card{border-radius:22px;background:linear-gradient(135deg,#e3edff,#dff9f3);padding:26px;overflow:hidden}
+.card svg{display:block;width:100%;height:clamp(130px,12vw,205px)}
+.card h2{font-size:clamp(23px,2vw,32px);letter-spacing:-1.2px;overflow-wrap:anywhere}.card p{font-size:14px;margin-top:4px}
+.line{padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+.line b{font-weight:600}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+th,td{padding:13px 10px;border-bottom:1px solid var(--line)}th{color:#637080;font-weight:500;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:3px}tbody tr[data-id]{cursor:pointer}
+.chosen{background:#eef8ff}input,select{min-width:0;max-width:100%;font-size:14px}
+input[type=search]{flex:1;cursor:text;width:180px}input[type=range]{width:100%;accent-color:#1475c5;padding:0}
+.dark{background:#11202e;color:white;border-radius:24px;font-size:14px}.dark:hover{background:#27506e}
+.link{padding:0;border:0;color:var(--blue);font-size:14px}.tools{margin:16px 0;gap:8px}
+#tip{position:fixed;background:#102233;color:white;padding:8px 12px;border-radius:8px;font-size:13px;pointer-events:none;z-index:3}
+[hidden]{display:none!important}
+@media(max-width:1100px){aside{width:165px;padding:25px 7px}main{margin-left:165px;padding:30px 3vw}.wrap{gap:22px;grid-template-columns:minmax(0,1fr) 260px}.card{padding:19px}}
+@media(max-width:900px){aside{position:static;width:auto;display:flex;padding:14px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);flex-wrap:wrap}header{margin:0;font-size:22px}nav{display:flex}nav button{margin:0;padding:9px;font-size:14px}nav svg,footer{display:none}main{margin:0;padding:24px 4vw}}
+@media(max-width:730px){.wrap{display:flex;flex-direction:column}aside{gap:12px}nav{width:100%}nav button{justify-content:center}.tabs button{padding:8px 12px}.card svg{height:150px}input[type=search]{flex-basis:100%}}
+</style>
+<aside><header><svg width="36" height="36" viewBox="0 0 40 40"><defs><linearGradient id="ink" x2="1" y2="1"><stop stop-color="#56e0b7"/><stop offset="1" stop-color="#1283d3"/></linearGradient></defs><circle cx="20" cy="20" r="14" fill="url(#ink)"/><ellipse cx="20" cy="20" rx="21" ry="6" transform="rotate(-35 20 20)" fill="none" stroke="#167cb2" stroke-width="2"/></svg>Orbit</header>
+<nav></nav><footer><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas">GitHub ↗</a></footer></aside>
+<main><div class="wrap"><article>
+<a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive ↗</a>
+<h1>Exoplanet atlas</h1><div class="tabs"></div>
+<div id="plot" class="block">
+<div class="flex"><h2>Orbital period and radius</h2><small>Log scales</small></div><div class="legend"></div>
+<canvas aria-label="Orbital period in days versus estimated radius in Earth radii. Select an object below for measurements."></canvas>
+<small id="coverage"></small></div>
+<div id="catalog" class="block">
+<div class="flex"><h2>Objects</h2><button class="dark" id="export">↓ Export CSV</button></div>
+<div class="flex tools"><input type="search" placeholder="Search object or host" aria-label="Search object or host"><select id="filter" aria-label="Disposition"></select></div>
+<div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+<div class="flex tools"><small id="count"></small><div><button id="prev" aria-label="Previous page">←</button> <button id="next" aria-label="Next page">→</button></div></div></div>
+<div id="models" hidden></div>
+</article>
+<section id="right"></section></div></main><div id="tip" hidden></div>
+<script src="benchmark.js"></script><script src="catalog.js"></script><script src="orbit.js"></script>
+</html>

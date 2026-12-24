@@ -1,67 +1,51 @@
-# Kepler Signal Atlas
+# Orbit · Exoplanet atlas
 
-**How much can a few transit measurements tell us about a Kepler object's catalog disposition?**
+Explore **19,073 catalog entries** from Kepler, TESS and K2. Click a signal to inspect its measurements, search by host, or compare classifiers trained with and without derived transit features.
 
-Using period, depth, duration and impact parameter, a boosted tree model achieves **0.932 ROC-AUC** on stars held out from training. Adding six planet and stellar properties raises that to **0.950**. The larger model makes 221 fewer classification errors at a 0.50 cutoff.
+## Run locally
 
-[Open the source for the explorer](atlas.html) · [Training and evaluation](benchmark.js) · [Full results by fold](benchmark.json) · [Kepler data](Dataset/cumulative_2025.10.04_01.30.34.csv)
-
-## Try it locally
-
-Download the repository ZIP and extract it, or clone this branch.
+With Python 3.10+ and Node.js 20+ installed, no extra packages are needed for Orbit.
 
 ```sh
 git clone -b kepler-atlas https://github.com/daud-shahbaz/exoplanet-ai.git
 cd exoplanet-ai
+python build.py
 ```
 
-Open **atlas.html** in a desktop browser and select **Dataset/cumulative_2025.10.04_01.30.34.csv**. Keep benchmark.js beside the HTML. The tab may pause while training. No server, account, Python installation or external API is needed.
+Open **index.html** after the build. [build.py](build.py) reads the three raw October 2025 CSVs in [Dataset](Dataset), then [study.js](study.js) trains the models and writes catalog.js and [study.json](study.json). The large generated catalog stays local. The older atlas.html and benchmark.json cover the original Kepler baseline only. Run `node benchmark.js --check` to verify that baseline.
 
-- Move the cutoff from 0.50 to 0.90. Watch how quickly confirmed planets disappear from the review list.
-- Search for **K01856.01**. The snapshot lists this 46.30-day signal as a candidate. It scores 0.956 with all ten inputs versus 0.887 with the transit inputs alone. Its status may have changed since the snapshot.
-- Switch to false alarms or missed planets to inspect mistakes. Export the filtered rows as CSV.
+## Does feature engineering help?
 
-For a reproducible command-line run with Node.js 20+ and no packages, run from the repository root.
+The comparison uses the same stars, folds, boosted tree settings and 0.50 decision threshold for each pair. Metrics pool held-out predictions within each mission.
 
-```sh
-node benchmark.js            # print metrics
-node benchmark.js --check    # compare with benchmark.json and run sanity checks
-node benchmark.js --export   # write all 9,564 scores to kepler-scores.csv
-```
+| Mission | Inputs | Accuracy | ROC-AUC | False alarms | Missed positives |
+|---|---|---:|---:|---:|---:|
+| Kepler | 10 baseline | 88.75% | 0.9501 | 535 | 318 |
+| Kepler | 14 total | **90.05%** | **0.9617** | 499 | 256 |
+| TESS | 9 baseline | 81.62% | 0.8875 | 337 | 134 |
+| TESS | 13 total | **83.02%** | **0.9017** | 276 | 159 |
 
-## What the experiment measures
+Kepler makes 98 fewer errors. TESS trades 25 more missed positives for 61 fewer false alarms. Use **Models** to vary the cutoff. Candidate scores are uncalibrated rankings. They cannot establish a discovery.
 
-The [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) cumulative Kepler table dated October 4, 2025 contains **9,564 objects around 8,214 stars**. We predict the archive's disposition from tabular measurements. We do not search raw telescope light curves.
+### Data and evaluation
 
-| Disposition | Objects | Role |
-|---|---:|---|
-| Confirmed | 2,746 | Positive |
-| False positive | 4,839 | Negative |
-| Candidate | 1,979 | Scored separately, excluded from fitting and metrics |
+- **Kepler** · 9,564 entries. Confirmed vs false positive, with 1,979 candidates held out of fitting and metrics.
+- **TESS** · 7,703 entries. Group CP and KP as positives, FP and FA as negatives. Score PC and APC separately from evaluation (5,141 entries). The UI groups false alarms with false positives and shows the original status on selection.
+- **K2** · 1,806 unique default objects from 4,004 measurement rows. Radius is available for 569/580 confirmed objects but only 43/242 false positives. Orbit shows measurements without fitting a classifier. Refuted records retain a separate category.
+- Counts are mission entries. We do not cross-match hosts across missions or count standardized copies again.
 
-Each object receives one prediction from a model that never saw its host. Five folds use `kepid % 5`. Each fit learns medians and quantile boundaries from the other four folds. Host IDs, catalog names, disposition scores and vetting flags are excluded from inputs.
+Each mission model uses five host-grouped folds (Kepler ID or TIC ID modulo five). The [tree implementation](benchmark.js) learns 32-bin quantiles and median replacements from training stars only. Each fit uses 60 logistic boosting rounds, depth 3, minimum leaf size 20, learning rate 0.12 and L2 penalty 2. The catalog disposition, host ID, names and vetting flags never enter the predictors.
 
-All three experiments use the same implementation of logistic gradient boosting with 60 trees, maximum depth 3, 32 bins, minimum leaf size 20, learning rate 0.12 and L2 penalty 2. Results pool 7,585 out-of-fold predictions. Classification metrics use a 0.50 cutoff.
+The shared baseline contains period, depth, duration, estimated planet radius, equilibrium temperature, insolation, stellar temperature, surface gravity and stellar radius. Kepler adds impact parameter.
 
-| Inputs | Accuracy | Precision | Recall | ROC-AUC | Brier loss ↓ |
-|---|---:|---:|---:|---:|---:|
-| Estimated planet radius | 73.95% | 62.70% | 69.23% | 0.8191 | 0.1631 |
-| Period, depth, duration, impact | 85.84% | 76.88% | 87.07% | 0.9324 | 0.1021 |
-| All ten | **88.75%** | **81.94%** | **88.42%** | **0.9501** | **0.0867** |
+| Derived input | Calculation |
+|---|---|
+| Transit duty cycle | Duration in hours / (24 × period in days) |
+| Period-normalized duration | Duration in hours / cube root of period in days |
+| Radius ratio | Planet radius in Earth radii / (109.1 × stellar radius in solar radii) |
+| Depth consistency | Depth in ppm / (1,000,000 × radius ratio squared) |
 
-The full model adds estimated planet radius, equilibrium temperature, insolation, stellar temperature, surface gravity and stellar radius to the four transit inputs. At 0.50 it avoids 184 false alarms and recovers 37 additional confirmed planets relative to the transit model. ROC-AUC ranges from 0.946 to 0.958 across folds.
-
-### How strict should review be?
-
-| Cutoff | Confirmed recovered | False alarms | Missed | Precision | Recall |
-|---|---:|---:|---:|---:|---:|
-| 0.50 | 2,428 | 535 | 318 | 81.94% | 88.42% |
-| 0.80 | 1,233 | 74 | 1,513 | 94.34% | 44.90% |
-| 0.90 | 136 | 5 | 2,610 | 96.45% | 4.95% |
-
-Only nine unresolved objects clear 0.90. Their true precision is unknown. Scores measure resemblance to the resolved sample and are uncalibrated. Follow-up selection, derived catalog inputs and differences between missions limit interpretation. These results cannot confirm individual planets or establish performance on TESS or K2.
-
-**Missing data check.** Depth is missing for 363 objects and insolation for 321. Among the 259 resolved rows missing at least one input, 257 are false positives. Restricting evaluation to the 7,326 complete rows without retraining gives 88.38% accuracy and 0.9489 ROC-AUC. Missing measurements may themselves reveal how objects were vetted.
+Missing or nonpositive operands give a missing derived value. Catalog fits can couple radius and depth. These features may encode survey processing and follow-up selection. This experiment measures catalog classification on resolved objects, with no independent validation on future discoveries or raw light curves.
 
 ## Original Space Apps work
 

@@ -27,7 +27,7 @@ function parse(csv) {
 // Training quantiles give each feature at most 32 ordered bins.
 // Missing measurements map to the training median.
 function encoder(train) {
-  const columns = features.map((_,j) => {
+  const columns = train[0].x.map((_,j) => {
     const values = train.map(r=>r.x[j]).filter(v=>v!==null).sort((a,b)=>a-b);
     if (!values.length) throw Error('Empty feature');
     const q = k => values[Math.floor(values.length*k/32)];
@@ -129,7 +129,7 @@ function experiment(csv) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports={parse,metrics,experiment,encoder};
+  module.exports={parse,metrics,experiment,encoder,fit};
   if (require.main===module) {
     const fs=require('node:fs');
     const csv=fs.readFileSync(__dirname+'/Dataset/cumulative_2025.10.04_01.30.34.csv','utf8');
@@ -158,3 +158,4 @@ if (typeof module !== 'undefined') {
     }
   }
 }
+
