@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exoplanet AI</title>
 <link rel="stylesheet" href="font.css">
-<link rel="stylesheet" href="exoplanet.css">
+<link rel="stylesheet" href="exoplanet.css?v=2">
 <header><div class="bar">
 <a class="brand" href="./index.html" aria-label="Exoplanet AI home">
 <svg width="46" height="46" viewBox="-26 -26 52 52" aria-hidden="true">
@@ -26,7 +26,7 @@ Exoplanet AI</a>
 <circle class="inner" r="3.6" fill="#117dba"/><circle class="middle" r="5" fill="#49c8b6"/><circle class="outer" r="4" fill="#405c9f"/></g></svg>
 <div class="sources"><a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Archive</a><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas">GitHub</a></div>
 </div></header>
-<main><div class="wrap"><article>
+<main><div class="wrap" id="workspace"><article>
 <h1>Exoplanet atlas</h1><div class="tabs"></div>
 <div id="plot" class="block">
 <div class="flex"><h2>Orbital period and radius</h2><small>Logarithmic axes</small></div><div class="legend"></div>
@@ -39,6 +39,33 @@ Exoplanet AI</a>
 <div class="flex tools"><small id="count"></small><div><button id="prev" aria-label="Previous page">Previous</button> <button id="next" aria-label="Next page">Next</button></div></div></div>
 <div id="models" hidden></div>
 </article>
-<section id="right"></section></div></main><div id="tip" hidden></div>
-<script src="benchmark.js"></script><script src="catalog.js"></script><script src="orbit.js"></script>
+<section id="right"></section></div><div id="about" class="wrap" hidden>
+<article>
+<h1>About Exoplanet AI</h1>
+<p class="intro">What can a dip in starlight tell us about a possible planet? Exoplanet AI lets you explore how orbital period, transit depth and stellar properties help distinguish planets from false alarms.</p>
+<h2>Where it started</h2>
+<p>Our six-person team built the first version for the NASA Space Apps Challenge 2025. We used Kepler catalog measurements to compare machine learning models and built a web app to explore their predictions.</p>
+<h2>Continued development</h2>
+<p>Daud Shahbaz led the next phase of the project, expanding the atlas to TESS and K2 and adding a comparison of four derived features. The new evaluation holds out entire stars so that signals from the same host stay together.</p>
+<h2>How the models work</h2>
+<p>We train separate boosted tree models for Kepler and TESS. The baseline uses catalog measurements. The second model adds transit duty cycle, period-normalized duration, the planet-to-star radius ratio and a check of how closely that ratio agrees with transit depth.</p>
+<p>Each model trains on four groups of stars and scores the fifth, rotating through all five groups. Unresolved candidates receive scores but stay out of training and evaluation. A high score alone cannot confirm a planet.</p>
+<p>K2 is available for exploration only. Its catalog reports radius for 43 of 242 false positives and 569 of 580 confirmed planets. A model could learn which objects received follow-up measurements.</p>
+<a class="method" href="https://github.com/daud-shahbaz/exoplanet-ai/blob/kepler-atlas/study.json">View evaluation results</a>
+</article>
+<section>
+<div class="team"><h2>Original team</h2><p>NASA Space Apps Challenge 2025</p>
+<ul><li><strong>Daud Shahbaz</strong><span>Team Lead</span></li>
+<li><strong>Abdul Muizz</strong><span>Strategy Lead</span></li>
+<li><strong>Aswad Sheeraz</strong><span>AI Lead</span></li>
+<li><strong>Sameed Irfan</strong><span>Web Lead</span></li>
+<li><strong>Abiha Azhar</strong><span>Documentation Lead</span></li>
+<li><strong>Maheen Sajid</strong><span>Demo Lead</span></li></ul></div>
+<h2 id="sources">Data sources</h2>
+<p>Thanks to the <a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a> and the Kepler, K2 and TESS teams for making these observations available.</p>
+<p>The atlas uses the <a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas/Dataset">October 2025 catalog files</a>. Object classifications may have changed since then.</p>
+</section></div></main>
+<footer><span><b>Exoplanet AI</b> · Originally developed for NASA Space Apps Challenge 2025</span>
+<div><a href="#about">About</a><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas">GitHub</a><a href="#sources">Data sources</a></div></footer><div id="tip" hidden></div>
+<script src="benchmark.js"></script><script src="catalog.js"></script><script src="orbit.js?v=2"></script>
 </html>

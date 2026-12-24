@@ -2,8 +2,8 @@
 const $=s=>document.querySelector(s);
 const names=['False positive','Confirmed','Candidate','Refuted'];
 const colors=['#9ba9c2','#1677db','#0ab49a','#e37455'];
-const pages=['Atlas','Catalog','Models'];
-const paths=['M3 3v18h18M8 14l4-5 4 3 5-8','M3 4h18v16H3zM3 10h18M10 10v10','M3 18V8m6 10V4m6 14v-7m6 7V6'];
+const pages=['Atlas','Catalog','Models','About'];
+const paths=['M3 3v18h18M8 14l4-5 4 3 5-8','M3 4h18v16H3zM3 10h18M10 10v10','M3 18V8m6 10V4m6 14v-7m6 7V6','M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 11v6M12 7v.5'];
 const fmt=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:4});
 const pct=v=>(100*v).toFixed(2)+'%';
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -130,7 +130,11 @@ function compare(){
 function render(){
   document.title=pages[page]+' | Exoplanet AI';
   $('nav').innerHTML=pages.map((s,i)=>'<button class="'+(page===i?'active':'')+'"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'+s+'</button>').join('');
-  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{page=i;render()});
+  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{location.hash=pages[i].toLowerCase()});
+  $('#workspace').hidden=page===3;
+  $('#about').hidden=page!==3;
+  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===page));
+  if(page===3)return;
   $('h1').textContent=['Exoplanet atlas','Object catalog','Model comparison'][page];
   $('.tabs').innerHTML=Object.keys(catalogs).map(m=>'<button class="'+(mission===m?'active':'')+'">'+m+'</button>').join('')+'<small>'+fmt(catalogs[mission].length)+' objects</small>';
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{mission=b.textContent;render()});
@@ -144,7 +148,17 @@ function render(){
   filter.innerHTML='<option value="all">All objects</option>'+keys.map(y=>'<option value="'+y+'">'+names[y]+'</option>').join('')+(scored()?'<option value="fp">False alarms ≥ '+threshold/100+'</option><option value="fn">Missed planets &lt; '+threshold/100+'</option>':'');
   apply();
 }
-if(typeof catalogs==='undefined')$('main').innerHTML='<h2>Build the catalog first</h2><p>Run python build.py from the repository, then reopen index.html.</p>';else render();
+function route(){
+  const slug=location.hash.slice(1);
+  page=slug==='sources'?3:Math.max(0,pages.findIndex(name=>name.toLowerCase()===slug));
+  render();
+  if(slug==='sources')$('#sources').scrollIntoView();
+  else window.scrollTo(0,0);
+}
+if(typeof catalogs==='undefined')$('#workspace').innerHTML='<h2>Build the catalog first</h2><p>Run python build.py from the repository, then reopen index.html.</p>';else {
+  window.addEventListener('hashchange',route);
+  route();
+}
 
 
 if(typeof catalogs!=='undefined')document.fonts.ready.then(chart);
