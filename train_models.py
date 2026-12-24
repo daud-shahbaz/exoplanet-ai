@@ -1,14 +1,14 @@
 """
 NASA Exoplanet Detection - Deep Learning Model Training
 Using 3-Model Ensemble: DNN, CNN, LSTM
-Author: Lead AI Engineer with 20 years experience
+Optional neural comparison on resolved Kepler objects
 """
 
 import pandas as pd
 import numpy as np
 import json
 import joblib
-from sklearn.model_selection import train_test_split
+from pathlib import Path
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score, accuracy_score
 import tensorflow as tf
@@ -24,10 +24,13 @@ print("="*80)
 
 # Load the dataset
 print("\n[1/6] Loading dataset...")
-df = pd.read_csv('dataset/cumulative_2025.10.05_02.33.52.csv', comment='#')
+keras.utils.set_random_seed(42)
+Path('models').mkdir(exist_ok=True)
+df = pd.read_csv(Path(__file__).parent / 'Dataset/cumulative_2025.10.04_01.30.34.csv', comment='#')
+df = df[df['koi_disposition'].isin(['CONFIRMED', 'FALSE POSITIVE'])].copy()
 print(f"✓ Loaded {len(df)} samples")
 
-# Key features for exoplanet detection (based on 20 years experience)
+# Key features for exoplanet detection
 KEY_FEATURES = [
     'koi_period',      # Orbital period - CRITICAL
     'koi_depth',       # Transit depth - CRITICAL
@@ -43,35 +46,20 @@ KEY_FEATURES = [
 
 print("\n[2/6] Preprocessing data...")
 
-# Select features that exist
-available_features = [f for f in KEY_FEATURES if f in df.columns]
-print(f"✓ Using {len(available_features)} key features")
-
-# Create feature matrix
-X = df[available_features].copy()
-
-# Handle missing values with median imputation
-X = X.fillna(X.median())
-
-# Create target variable
-# Binary classification: CONFIRMED = 1, else = 0
+available_features = KEY_FEATURES
+X = df[KEY_FEATURES]
 y = (df['koi_disposition'] == 'CONFIRMED').astype(int)
-
-print(f"✓ Total samples: {len(X)}")
-print(f"✓ Confirmed planets: {y.sum()} ({y.mean()*100:.1f}%)")
-print(f"✓ Non-planets: {(~y.astype(bool)).sum()} ({(~y.astype(bool)).mean()*100:.1f}%)")
-
-# Split data - stratified to maintain class balance
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-print(f"✓ Training samples: {len(X_train)}")
-print(f"✓ Testing samples: {len(X_test)}")
+fold = df['kepid'] % 5
+train, valid, test = fold >= 2, fold == 1, fold == 0
+medians = X.loc[train].median()
+X_train, X_valid, X_test = [X.loc[m].fillna(medians) for m in (train, valid, test)]
+y_train, y_valid, y_test = [y.loc[m] for m in (train, valid, test)]
 
 # Feature scaling
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
+X_valid_scaled = scaler.transform(X_valid)
+X_valid_cnn = X_valid_scaled[..., None]
 X_test_scaled = scaler.transform(X_test)
 
 # Calculate feature importance using correlation with target
@@ -122,7 +110,7 @@ history1 = model1.fit(
     X_train_scaled, y_train,
     epochs=100,
     batch_size=32,
-    validation_split=0.2,
+    validation_data=(X_valid_scaled, y_valid),
     class_weight=class_weight,
     callbacks=[
         EarlyStopping(patience=15, restore_best_weights=True, verbose=1),
@@ -167,7 +155,7 @@ history2 = model2.fit(
     X_train_cnn, y_train,
     epochs=100,
     batch_size=32,
-    validation_split=0.2,
+    validation_data=(X_valid_cnn, y_valid),
     class_weight=class_weight,
     callbacks=[
         EarlyStopping(patience=15, restore_best_weights=True, verbose=1),
@@ -204,7 +192,7 @@ history3 = model3.fit(
     X_train_cnn, y_train,
     epochs=100,
     batch_size=32,
-    validation_split=0.2,
+    validation_data=(X_valid_cnn, y_valid),
     class_weight=class_weight,
     callbacks=[
         EarlyStopping(patience=15, restore_best_weights=True, verbose=1),
@@ -249,7 +237,7 @@ print(f"Accuracy: {accuracy_score(y_test, ensemble_pred_binary):.4f}")
 print(f"ROC-AUC: {roc_auc_score(y_test, ensemble_pred):.4f}")
 
 print("\n" + classification_report(y_test, ensemble_pred_binary, 
-                                   target_names=['Not Planet', 'Exoplanet']))
+                                   target_names=['False positive', 'Exoplanet']))
 
 # Confusion Matrix
 cm = confusion_matrix(y_test, ensemble_pred_binary)
@@ -280,6 +268,8 @@ print("✓ Saved scaler")
 
 # Save metadata
 metadata = {
+    'training_medians': medians.to_dict(),
+    'split': 'kepid mod 5: test 0, validation 1, training 2-4',
     'feature_names': available_features,
     'feature_importance': feature_importance,
     'target_column': 'koi_disposition',

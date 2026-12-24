@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kepler / Signal atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1220px;background:#08131f;color:#edf5ff;font:16px/1.55 system-ui}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #344252;padding-bottom:16px}
+small,header,th,button,.mono{font:12px/1.5 monospace;letter-spacing:.07em;text-transform:uppercase}
+h1{font-size:clamp(42px,7vw,84px);letter-spacing:-.065em;margin:26px 0 0;line-height:1.1}p,small,th{color:#aabed2}
+h2{font-size:20px;margin:0 0 12px}b,output,header{color:#6ce4cf}
+section{border:1px solid #2a4054;border-radius:14px;background:#0e1e2d;padding:22px;margin:18px 0}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:18px}.grid section{margin:0;min-width:0}
+button,select,input{accent-color:#69decb;background:#132b40;border:1px solid #42617b;color:inherit;padding:10px;border-radius:6px;max-width:100%}
+button{background:#77ead6;color:#071926;font-weight:bold;cursor:pointer}input[type=range],canvas,table{width:100%}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+th,td{padding:10px 8px;border-bottom:1px solid #253c50}td:first-child,th:first-child{text-align:left}
+.scroll{overflow:auto}canvas{display:block}#stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}strong{font-size:26px;display:block}
+@media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:14px}header{font-size:10px}}
+</style>
+<header><span>◉ &nbsp; KEPLER &nbsp; / &nbsp; KOI</span>04 OCT 2025 &nbsp; · &nbsp; CATALOG SNAPSHOT</header>
+<h1>Signal atlas</h1>
+<p>Which transit signals resemble confirmed planets? Compare held-out scores across 8,214 stars.</p>
+<section id="start">
+<h2>Run the experiment</h2>
+<p>Choose Dataset/cumulative_2025.10.04_01.30.34.csv from the repository. The models train in this tab. Allow a moment for all five folds to finish.</p>
+<input type="file" id="file" accept=".csv" aria-label="Kepler cumulative CSV">
+<p id="status" role="status">Your file stays on this device.</p>
+</section>
+<main hidden>
+<div class="grid">
+<section>
+<h2>Period and estimated radius</h2>
+<small><span style="color:#6ce4cf">● Confirmed</span> &nbsp; <span style="color:#91a6c6">● False positive</span> &nbsp; <span style="color:#ffc475">● Candidate</span></small>
+<canvas width="940" height="510" aria-label="Log scale period and radius scatter plot"></canvas>
+<small id="caption"></small>
+</section>
+<section>
+<h2>Review threshold &nbsp; <output id="cut"></output></h2>
+<input type="range" min="0" max="100" value="50" id="slider" aria-label="Score threshold">
+<div id="stats"></div>
+<p id="note"></p>
+<small>Metrics use resolved objects only. Scores are uncalibrated.</small>
+</section>
+</div>
+<section><h2>What do extra features buy us?</h2><div class="scroll"><table>
+<thead><tr><th>Inputs</th><th>ROC-AUC</th><th>Accuracy</th><th>Precision</th><th>Recall</th></tr></thead>
+<tbody id="models"></tbody></table></div></section>
+<section><h2>Inspect signals</h2>
+<select id="mode" aria-label="Object group"><option>Unresolved candidates</option><option>False alarms</option><option>Missed planets</option><option>All objects</option></select>
+<input id="search" placeholder="KOI or star ID" aria-label="Search KOI or star ID">
+<button id="save">Export selection ↓</button>
+<p id="count"></p><div class="scroll"><table><thead><tr><th>KOI</th><th>Star</th><th>Label</th><th>Period (d)</th><th>Radius (R⊕)</th><th>Transit score</th><th>Full score</th></tr></thead>
+<tbody id="list"></tbody></table></div></section>
+<p>Candidate ranking is exploratory. A high score cannot establish a new planet. Dashes indicate missing measurements.</p>
+</main>
+<script src="benchmark.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+const pct=v=>(100*v).toFixed(1)+'%';
+function fill(id,rows) {
+  const body=el(id);
+  body.replaceChildren();
+  for (const values of rows) {
+    const tr=body.insertRow();
+    for (const v of values) tr.insertCell().textContent=v;
+  }
+}
+function show({rows,known,candidates}) {
+  document.querySelector('main').hidden=false;
+  el('start').hidden=true;
+  const ctx=document.querySelector('canvas').getContext('2d');
+  const px=x=>100+160*(Math.log10(x)+1), py=y=>412-92*(Math.log10(y)+1);
+  ctx.font='20px monospace'; ctx.fillStyle='#aabed2'; ctx.strokeStyle='#253d54';
+  for (const t of [.1,1,10,100,1000]) {
+    ctx.fillText(t,px(t)-10,450); ctx.fillText(t,20,py(t)+5);
+    ctx.beginPath();ctx.moveTo(px(t),44);ctx.lineTo(px(t),412);
+    ctx.moveTo(100,py(t));ctx.lineTo(900,py(t));ctx.stroke();
+  }
+  ctx.fillText('10000',850,450);ctx.fillText('Period (days)',412,495);ctx.fillText('Radius (Earth radii)',100,25);
+  let plotted=0;
+  for (const r of rows) {
+    const x=px(r.x[0]),y=py(r.x[3]);
+    if (!(x>=100 && x<=900 && y>=44 && y<=412)) continue;
+    ctx.fillStyle=['#91a6c644','#6ce4cf66','#ffc47577'][r.y];
+    ctx.beginPath();ctx.arc(x,y,3,0,2*Math.PI);ctx.fill();plotted++;
+  }
+  el('caption').textContent=plotted+' in range · log axes · '+(rows.length-plotted)+' missing or outside axes';
+  let selection;
+  function update() {
+    const t=el('slider').value/100;
+    el('cut').textContent=t.toFixed(2);
+    const m=metrics(known,'score',t);
+    el('stats').innerHTML=[['Precision',m.tp+m.fp?pct(m.precision):'—'],['Recall',pct(m.recall)],['Recovered',m.tp],['False alarms',m.fp]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+    el('note').textContent=m.fn+' confirmed planets missed. '+candidates.filter(r=>r.score>=t).length+' unresolved candidates meet the threshold.';
+    fill('models',[['Radius only','radius'],['Transit shape + period','transit'],['All ten','score']].map(([name,key])=>{
+      const s=metrics(known,key,t);
+      return [name,s.auc.toFixed(4),pct(s.accuracy),s.tp+s.fp?pct(s.precision):'—',pct(s.recall)];
+    }));
+    const mode=el('mode').selectedIndex, q=el('search').value.trim().toUpperCase();
+    selection=rows.filter(r=>[r.y===2 && r.score>=t,r.y===0 && r.score>=t,r.y===1 && r.score<t,true][mode] &&
+      (r.id.includes(q)||String(r.star).includes(q))).sort((a,b)=>mode===2?a.score-b.score:b.score-a.score);
+    el('count').textContent='Showing '+Math.min(30,selection.length)+' of '+selection.length+' · export includes all matches';
+    fill('list',selection.slice(0,30).map(r=>[r.id,r.star,labels[r.y],r.x[0].toFixed(3),r.x[3]??'—',r.transit.toFixed(3),r.score.toFixed(3)]));
+  }
+  for (const id of ['mode','slider','search']) el(id).oninput=update;
+  el('save').onclick=()=>{
+    const a=document.createElement('a');
+    const lines=selection.map(r=>[r.id,r.star,labels[r.y],r.fold,...r.x,r.transit,r.score].join(','));
+    a.href=URL.createObjectURL(new Blob([['koi,kepid,label,fold,'+features.join(',')+',transit_score,full_score',...lines].join('\n')],{type:'text/csv'}));
+    a.download='selection.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  update();
+}
+el('file').onchange=async event=>{
+  const file=event.target.files[0];
+  if (!file) return;
+  try {
+    el('status').textContent='Training 15 models locally…';
+    const csv=await file.text();
+    await new Promise(resolve=>setTimeout(resolve,80));
+    if (parse(csv).length!==9564) throw Error('Choose the bundled Kepler snapshot.');
+    show(experiment(csv));
+  } catch(e) { el('status').textContent=e.message; }
+};
+</script>
+</html>
