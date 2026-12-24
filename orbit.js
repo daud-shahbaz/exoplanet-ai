@@ -30,7 +30,7 @@ function details(){
     '<h2>'+esc(r.id)+'</h2><p>Host · '+esc(r.star)+'</p></div><div class="block"><h2>Measurements</h2>'+
     line('Period',fmt(x[0])+' d')+line('Planet radius',fmt(x[3])+' R⊕')+line('Stellar radius',fmt(x[8])+' R☉')+
     line('Stellar temperature',fmt(x[6])+' K')+(scored()?line('Depth',fmt(x[1])+' ppm')+line('Duration',fmt(x[2])+' h')+
-    line('Baseline score',r.base.toFixed(3))+line('Engineered score',r.score.toFixed(3)):'')+
+    line('Baseline tree score',r.base.toFixed(3))+line('Tree score',r.score.toFixed(3)):'')+
     (r.status?line('Archive status',esc(r.status)):'')+'</div><p class="block">'+
     (scored()?'Scores rank signals by similarity to known planets. They are uncalibrated.':'Only default records are shown. Sparse radius data limits classification.')+
     '</p><small>October 2025 · Illustration</small>';
@@ -81,7 +81,7 @@ function choose(r){
 }
 function table(){
   const end=Math.min(offset+12,filtered.length);
-  $('thead').innerHTML='<tr><th>Object</th><th>Status</th><th>Days</th><th>R⊕</th>'+(scored()?'<th>Score</th>':'')+'</tr>';
+  $('thead').innerHTML='<tr><th>Object</th><th>Status</th><th>Days</th><th>R⊕</th>'+(scored()?'<th>Tree score</th>':'')+'</tr>';
   $('tbody').innerHTML=filtered.slice(offset,end).map((r,i)=>'<tr data-id="'+i+'" class="'+(r===selected?'chosen':'')+'"><td><button class="link">'+esc(r.id)+'</button></td><td>'+dot(r.y)+'</td><td>'+fmt(r.x[0])+'</td><td>'+fmt(r.x[3])+'</td>'+(scored()?'<td>'+r.score.toFixed(3)+'</td>':'')+'</tr>').join('');
   $('#count').textContent=filtered.length?(offset+1)+'–'+end+' of '+fmt(filtered.length):'No matching objects';
   $('#prev').disabled=!offset;$('#next').disabled=end>=filtered.length;
@@ -104,17 +104,27 @@ $('#export').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
   a.download=mission+'-selection.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 };
+function neuralTable(){
+  const report=neural[mission];
+  const title={'DNN raw':'DNN baseline',DNN:'DNN',CNN:'1D CNN',LSTM:'LSTM','Neural mean':'Neural mean',Trees:'Boosted trees',Hybrid:'Hybrid'};
+  const body=Object.entries(report.models).map(([key,m])=>'<tr><td>'+title[key]+'</td><td>'+pct(m.accuracy)+'</td><td>'+m.auc.toFixed(4)+'</td><td>'+pct(m.precision)+'</td><td>'+pct(m.recall)+'</td></tr>').join('');
+  return '<h2 class="block">PyTorch benchmarks</h2><p>'+fmt(report.resolved)+' resolved objects · Five host folds · Fixed cutoff 0.50</p>'+
+    '<div class="scroll"><table><thead><tr><th>Model</th><th>Accuracy</th><th>ROC-AUC</th><th>Precision</th><th>Recall</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+    '<p class="block">Always choosing the larger class gives '+pct(report.majority)+' accuracy. The baseline DNN uses catalog inputs alone. The other networks include derived features. Neural mean averages the three enhanced networks.'+
+    (scored()?' Hybrid averages that score with boosted trees.':'')+'</p>'+
+    '<p class="block">The CNN and LSTM process catalog columns in a fixed order. These inputs contain no light curves.</p>';
+}
 function compare(){
   if(!scored()){
-    $('#models').innerHTML='<h2 class="block">K2 data coverage</h2><p>Of 4,004 published rows, 1,806 are default records. A measured radius is much more common for confirmed planets. A classifier could learn which objects received follow-up.</p>';
+    $('#models').innerHTML=neuralTable()+'<h2 class="block">K2 data coverage</h2><p>Of 4,004 published rows, 1,806 are default records. A measured radius is much more common for confirmed planets. We exclude planet radius and use only complete orbital period, stellar temperature and stellar radius records. We derive relative stellar luminosity and period to the power 2/3 divided by stellar radius. The results apply only to this subset.</p>';
     $('#right').innerHTML='<h2>Radius available</h2>'+names.map((name,i)=>{const a=rows.filter(r=>r.y===i);return line(name,a.filter(r=>r.x[3]!=null).length+' / '+a.length)}).join('');return;
   }
   const known=rows.filter(r=>r.y<2);
-  $('#models').innerHTML='<h2 class="block">Feature comparison</h2><p>'+fmt(known.length)+' resolved objects · Five folds grouped by host</p><div id="results"></div><h2 class="block">Four derived features</h2>'+
+  $('#models').innerHTML=neuralTable()+'<h2 class="block">Boosted tree features</h2><p>'+fmt(known.length)+' resolved objects · Five folds grouped by host</p><div id="results"></div><h2 class="block">Four derived features</h2>'+
     line('Transit duty cycle','Duration / (24 × period)')+line('Normalized duration','Duration / ∛period')+
     line('Radius ratio','Rₚ / (109.1 × R★)')+line('Depth consistency','Depth in ppm / (10⁶ × ratio²)')+
     '<p class="block">Both runs use the same 60 boosted trees per fit. Each star appears in one test fold. Median fills and bin boundaries come from training stars only.</p><p class="block">The archive may derive radius and depth from the same fit. Consistency can reflect catalog processing. Results apply to this snapshot.</p>';
-  $('#right').innerHTML='<div class="card"><div class="flex"><b>Review threshold</b><output></output></div><input type="range" min="1" max="99" aria-label="Review threshold" value="'+threshold+'"><div id="trade"></div></div><p class="block">Thresholds affect classifications. ROC-AUC measures ranking across thresholds.</p>';
+  $('#right').innerHTML='<div class="card"><div class="flex"><b>Tree threshold</b><output></output></div><input type="range" min="1" max="99" aria-label="Review threshold" value="'+threshold+'"><div id="trade"></div></div><p class="block">This slider changes the tree comparison below. PyTorch benchmarks stay at 0.50.</p>';
   const update=()=>{
     const t=threshold/100,b=metrics(known,'base',t),m=metrics(known,'score',t);
     $('output').textContent=t.toFixed(2);

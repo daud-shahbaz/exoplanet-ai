@@ -48,10 +48,10 @@ Exoplanet AI</a>
 <h2>Continued development</h2>
 <p>Daud Shahbaz led the next phase of the project, expanding the atlas to TESS and K2 and adding a comparison of four derived features. The new evaluation holds out entire stars so that signals from the same host stay together.</p>
 <h2>How the models work</h2>
-<p>We train separate boosted tree models for Kepler and TESS. The baseline uses catalog measurements. The second model adds transit duty cycle, period-normalized duration, the planet-to-star radius ratio and a check of how closely that ratio agrees with transit depth.</p>
+<p>We compare PyTorch dense, convolutional and recurrent networks against boosted trees on Kepler and TESS. The atlas displays tree scores. The baseline uses catalog measurements. The second model adds transit duty cycle, period-normalized duration, the planet-to-star radius ratio and a check of how closely that ratio agrees with transit depth.</p>
 <p>Each model trains on four groups of stars and scores the fifth, rotating through all five groups. Unresolved candidates receive scores but stay out of training and evaluation. A high score alone cannot confirm a planet.</p>
-<p>K2 is available for exploration only. Its catalog reports radius for 43 of 242 false positives and 569 of 580 confirmed planets. A model could learn which objects received follow-up measurements.</p>
-<a class="method" href="https://github.com/daud-shahbaz/exoplanet-ai/blob/kepler-atlas/study.json">View evaluation results</a>
+<p>K2 has a separate PyTorch experiment using a subset with complete measurements. Its catalog reports radius for 43 of 242 false positives and 569 of 580 confirmed planets. We exclude planet radius to reduce the risk of learning follow-up patterns.</p>
+<a class="method" href="https://github.com/daud-shahbaz/exoplanet-ai/blob/kepler-atlas/neural-results.json">View neural network results</a>
 </article>
 <section>
 <div class="team"><h2>Original team</h2><p>NASA Space Apps Challenge 2025</p>
@@ -67,5 +67,5 @@ Exoplanet AI</a>
 </section></div></main>
 <footer><span><b>Exoplanet AI</b> · Originally developed for NASA Space Apps Challenge 2025</span>
 <div><a href="#about">About</a><a href="https://github.com/daud-shahbaz/exoplanet-ai/tree/kepler-atlas">GitHub</a><a href="#sources">Data sources</a></div></footer><div id="tip" hidden></div>
-<script src="benchmark.js"></script><script src="catalog.js"></script><script src="orbit.js?v=2"></script>
+<script src="benchmark.js"></script><script src="catalog.js"></script><script src="neural.js"></script><script src="orbit.js?v=3"></script>
 </html>
