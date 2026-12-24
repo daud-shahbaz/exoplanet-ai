@@ -13,27 +13,27 @@ let mission='Kepler',page=0,rows,selected,filtered,offset=0,threshold=50,points=
 const search=$('input'),filter=$('#filter'),canvas=$('canvas');
 const scored=()=>mission!=='K2';
 const art=`<svg viewBox="0 0 340 184" aria-hidden="true">
-<defs><radialGradient id="ocean" cx=".27" cy=".18" r=".84"><stop stop-color="#95f5d4"/><stop offset=".5" stop-color="#41d2c3"/><stop offset="1" stop-color="#1679bd"/></radialGradient>
+<defs><radialGradient id="ocean" cx=".25" cy=".17" r=".87"><stop stop-color="#c1ffeb"/><stop offset=".5" stop-color="#35c7bc"/><stop offset="1" stop-color="#174890"/></radialGradient>
 <clipPath id="sphere"><circle cx="170" cy="92" r="69"/></clipPath></defs>
 <g transform="rotate(-21 170 92)">
-<ellipse cx="170" cy="92" rx="156" ry="32" fill="none" stroke="#509ac1" stroke-dasharray="5 5"/>
+<ellipse cx="170" cy="92" rx="156" ry="32" fill="none" stroke="#509ac1" opacity=".6"/>
 <circle cx="170" cy="92" r="69" fill="url(#ocean)"/>
-<g clip-path="url(#sphere)" fill="none" stroke="#fff" opacity=".21">
+<g clip-path="url(#sphere)" fill="none" stroke="#fff" opacity=".16">
 <path d="M80 38Q126 78 240 47M90 65Q162 110 260 60M85 113Q170 160 254 110" stroke-width="11"/>
 <path d="M90 86Q170 128 250 83M100 130Q170 170 235 126" stroke-width="4"/></g>
 <path d="M48 92a122 24 0 0 0 244 0" fill="none" stroke="#fff" stroke-width="7"/>
-<circle cx="50" cy="112" r="8" fill="#2fa9cf"/></g>
+<circle class="moon" cx="50" cy="112" r="8" fill="#2fa9cf"/></g>
 <path d="M47 22v22m-11-11h22m218 96v16m-8-8h16" stroke="#389bb1" stroke-width="2"/></svg>`;
 function details(){
   const r=selected,x=r.x;
   $('#right').innerHTML='<div class="card"><div class="flex"><b>'+mission+'</b><span>'+dot(r.y)+'</span></div>'+art+
     '<h2>'+esc(r.id)+'</h2><p>Host · '+esc(r.star)+'</p></div><div class="block"><h2>Measurements</h2>'+
     line('Period',fmt(x[0])+' d')+line('Planet radius',fmt(x[3])+' R⊕')+line('Stellar radius',fmt(x[8])+' R☉')+
-    line('Temperature of star',fmt(x[6])+' K')+(scored()?line('Depth',fmt(x[1])+' ppm')+line('Duration',fmt(x[2])+' h')+
+    line('Stellar temperature',fmt(x[6])+' K')+(scored()?line('Depth',fmt(x[1])+' ppm')+line('Duration',fmt(x[2])+' h')+
     line('Baseline score',r.base.toFixed(3))+line('Engineered score',r.score.toFixed(3)):'')+
     (r.status?line('Archive status',esc(r.status)):'')+'</div><p class="block">'+
     (scored()?'Scores rank signals by similarity to known planets. They are uncalibrated.':'Only default records are shown. Sparse radius data limits classification.')+
-    '</p><small>October 2025 · Illustrative artwork</small>';
+    '</p><small>October 2025 · Illustration</small>';
 }
 function chart(){
   if(page!==0)return;
@@ -41,7 +41,7 @@ function chart(){
   canvas.width=w*d;canvas.height=h*d;
   const c=canvas.getContext('2d');c.scale(d,d);
   const X=v=>51+(Math.log10(v)+1)*(w-80)/5,Y=v=>h-52-(Math.log10(v)+1)*(h-83)/4;
-  c.font='12px Segoe UI, sans-serif';c.fillStyle='#546979';c.strokeStyle='#e6edf1';
+  c.font='12px "DM Sans", sans-serif';c.fillStyle='#546979';c.strokeStyle='#e6edf1';
   c.fillText('Radius (R⊕)',8,16);
   for(let i=-1;i<=4;i++){
     const v=10**i,x=X(v),y=Y(v);
@@ -52,15 +52,15 @@ function chart(){
   }
   c.textAlign='center';c.fillText('Orbital period (days)',w/2,h-7);
   points=[];
-  for(const r of filtered){
+  for(const r of filtered.slice().reverse()){
     const x=X(r.x[0]),y=Y(r.x[3]);
     if(!(x>=51&&x<=w-29&&y>=31&&y<=h-52))continue;
     points.push({x,y,r});c.fillStyle=colors[r.y]+(filtered.length>2500?'80':'bf');
-    c.beginPath();c.arc(x,y,2.3,0,7);c.fill();
+    c.beginPath();c.arc(x,y,filtered.length>2500?1.8:2.6,0,7);c.fill();
   }
   const p=points.find(o=>o.r===selected);
   if(p){c.beginPath();c.arc(p.x,p.y,6,0,7);c.strokeStyle='#11202e';c.lineWidth=2;c.stroke()}
-  $('#coverage').textContent=fmt(points.length)+' plotted · '+fmt(filtered.length-points.length)+' missing or outside axes · Select a point for details';
+  $('#coverage').textContent=fmt(points.length)+' plotted · '+fmt(filtered.length-points.length)+' missing or outside axes';
 }
 function nearest(e){
   let best=10,p;
@@ -94,7 +94,7 @@ function apply(){
   filtered=rows.filter(r=>(r.id+' '+r.star).toLowerCase().includes(q)&&
     (v==='all'||v===String(r.y)||(v==='fp'&&r.y===0&&r.score>=threshold/100)||(v==='fn'&&r.y===1&&r.score<threshold/100)));
   offset=0;selected=filtered[0];
-  if(selected)details();else $('#right').innerHTML='';
+  if(selected)details();else $('#right').innerHTML='<p>No object selected</p>';
   chart();table();
 }
 search.oninput=filter.onchange=apply;
@@ -106,7 +106,7 @@ $('#export').onclick=()=>{
 };
 function compare(){
   if(!scored()){
-    $('#models').innerHTML='<h2 class="block">Why K2 is catalog only</h2><p>Of 4,004 published rows, 1,806 are default records. A measured radius is much more common for confirmed planets. A classifier could learn which objects received follow-up.</p>';
+    $('#models').innerHTML='<h2 class="block">K2 data coverage</h2><p>Of 4,004 published rows, 1,806 are default records. A measured radius is much more common for confirmed planets. A classifier could learn which objects received follow-up.</p>';
     $('#right').innerHTML='<h2>Radius available</h2>'+names.map((name,i)=>{const a=rows.filter(r=>r.y===i);return line(name,a.filter(r=>r.x[3]!=null).length+' / '+a.length)}).join('');return;
   }
   const known=rows.filter(r=>r.y<2);
@@ -128,12 +128,14 @@ function compare(){
   $('#right input').oninput=e=>{threshold=+e.target.value;update()};update();
 }
 function render(){
+  document.title=pages[page]+' | Exoplanet AI';
   $('nav').innerHTML=pages.map((s,i)=>'<button class="'+(page===i?'active':'')+'"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'+s+'</button>').join('');
   document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{page=i;render()});
   $('h1').textContent=['Exoplanet atlas','Object catalog','Model comparison'][page];
   $('.tabs').innerHTML=Object.keys(catalogs).map(m=>'<button class="'+(mission===m?'active':'')+'">'+m+'</button>').join('')+'<small>'+fmt(catalogs[mission].length)+' objects</small>';
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{mission=b.textContent;render()});
-  rows=catalogs[mission].slice().sort((a,b)=>b.y-a.y||(b.score??0)-(a.score??0));
+  document.querySelectorAll('nav button,.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')));
+  rows=catalogs[mission].slice().sort((a,b)=>(b.y===3?-1:b.y)-(a.y===3?-1:a.y)||(b.score??0)-(a.score??0));
   $('#plot').hidden=page!==0;$('#catalog').hidden=page===2;$('#models').hidden=page!==2;
   if(page===2){compare();return}
   search.value='';
@@ -144,3 +146,5 @@ function render(){
 }
 if(typeof catalogs==='undefined')$('main').innerHTML='<h2>Build the catalog first</h2><p>Run python build.py from the repository, then reopen index.html.</p>';else render();
 
+
+if(typeof catalogs!=='undefined')document.fonts.ready.then(chart);

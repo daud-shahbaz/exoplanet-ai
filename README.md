@@ -1,10 +1,10 @@
-# Orbit · Exoplanet atlas
+# Exoplanet AI
 
 Explore **19,073 catalog entries** from Kepler, TESS and K2. Click a signal to inspect its measurements, search by host, or compare classifiers trained with and without derived transit features.
 
 ## Run locally
 
-With Python 3.10+ and Node.js 20+ installed, no extra packages are needed for Orbit.
+With Python 3.10+ and Node.js 20+ installed, no extra packages are needed for Exoplanet AI.
 
 ```sh
 git clone -b kepler-atlas https://github.com/daud-shahbaz/exoplanet-ai.git
@@ -31,7 +31,7 @@ Kepler makes 98 fewer errors. TESS trades 25 more missed positives for 61 fewer 
 
 - **Kepler** · 9,564 entries. Confirmed vs false positive, with 1,979 candidates held out of fitting and metrics.
 - **TESS** · 7,703 entries. Group CP and KP as positives, FP and FA as negatives. Score PC and APC separately from evaluation (5,141 entries). The UI groups false alarms with false positives and shows the original status on selection.
-- **K2** · 1,806 unique default objects from 4,004 measurement rows. Radius is available for 569/580 confirmed objects but only 43/242 false positives. Orbit shows measurements without fitting a classifier. Refuted records retain a separate category.
+- **K2** · 1,806 unique default objects from 4,004 measurement rows. Radius is available for 569/580 confirmed objects but only 43/242 false positives. Exoplanet AI shows measurements without fitting a classifier. Refuted records retain a separate category.
 - Counts are mission entries. We do not cross-match hosts across missions or count standardized copies again.
 
 Each mission model uses five host-grouped folds (Kepler ID or TIC ID modulo five). The [tree implementation](benchmark.js) learns 32-bin quantiles and median replacements from training stars only. Each fit uses 60 logistic boosting rounds, depth 3, minimum leaf size 20, learning rate 0.12 and L2 penalty 2. The catalog disposition, host ID, names and vetting flags never enter the predictors.
@@ -55,3 +55,6 @@ To try the optional neural experiment in a fresh Python environment, run `python
 
 **NASA Space Apps Challenge 2025 team**  
 Daud Shahbaz (Team Lead) · Abdul Muizz (Strategy Lead) · Aswad Sheeraz (AI Lead) · Sameed Irfan (Web Lead) · Abiha Azhar (Documentation Lead) · Maheen Sajid (Demo Lead)
+
+
+DM Sans is bundled under the [SIL Open Font License](DM-Sans-OFL.txt).
